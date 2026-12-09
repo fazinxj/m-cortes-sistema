@@ -8,89 +8,239 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#f1f5f9;color:#172554;min-height:100vh;display:grid;place-items:center;padding:20px}
-.card{background:white;padding:28px;border-radius:18px;width:100%;max-width:390px;box-shadow:0 8px 30px #0f172a12}
-h1{margin:0;color:#155eef;text-align:center}
-p{text-align:center;color:#64748b}
-label{display:block;margin:16px 0 6px;font-weight:bold}
-input{width:100%;padding:14px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px}
-button{width:100%;padding:14px;border:0;border-radius:9px;background:#155eef;color:white;font-size:16px;font-weight:bold;margin-top:20px}
-button:disabled{opacity:.6}
-#message{font-size:14px;text-align:center;margin-top:15px}
-#panel{display:none}
+body{margin:0;background:#f1f5f9;font-family:Arial;color:#172554}
+header{background:#155eef;color:white;padding:20px;display:flex;justify-content:space-between;align-items:center}
+header h2{margin:0}
+main{max-width:950px;margin:25px auto;padding:15px}
+.card{background:white;border-radius:14px;padding:22px;margin-bottom:18px;box-shadow:0 3px 15px #0000000c}
+h2,h3{margin-top:0}
+input,select{width:100%;padding:13px;margin:7px 0 14px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;background:white}
+label{font-weight:bold;font-size:14px}
+button{background:#155eef;color:white;border:0;padding:13px 18px;border-radius:8px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.5}
+.secondary{background:#64748b}
+.hidden{display:none!important}
+#message{margin-top:12px;font-size:14px}
+.item{padding:14px;border-bottom:1px solid #e2e8f0}
+.small{font-size:13px;color:#64748b}
+@media(min-width:650px){.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}}
 </style>
 </head>
 <body>
-<div class="card">
-  <h1>M Cortes</h1>
-  <p>Sistema de gestão e pagamentos</p>
 
-  <section id="login">
+<header>
+  <h2>M Cortes</h2>
+  <button id="logoutBtn" class="secondary hidden" onclick="logout()">Sair</button>
+</header>
+
+<main>
+  <section id="login" class="card">
+    <h2>Bem-vindo!</h2>
+    <p class="small">Acesse sua conta M Cortes</p>
     <label>Usuário</label>
-    <input id="username" placeholder="Digite seu usuário" autocomplete="username">
-
+    <input id="loginUser" placeholder="Seu usuário">
     <label>Senha</label>
-    <input id="password" type="password" placeholder="Digite sua senha" autocomplete="current-password">
-
-    <button id="loginButton" onclick="login()">Entrar</button>
-    <div id="message"></div>
+    <input id="loginPass" type="password" placeholder="Sua senha">
+    <button id="loginBtn" onclick="login()">Entrar</button>
+    <div id="loginMessage"></div>
   </section>
 
-  <section id="panel">
-    <h2 id="welcome">Bem-vindo!</h2>
-    <p>Login realizado com sucesso.</p>
-    <button onclick="logout()">Sair</button>
+  <section id="admin" class="hidden">
+    <div class="card">
+      <h2>Painel administrativo</h2>
+      <p class="small">Gerenciamento da equipe e pagamentos</p>
+    </div>
+
+    <div class="card">
+      <h3>Cadastrar funcionário</h3>
+      <form id="employeeForm">
+        <div class="fields">
+          <div>
+            <label>Nome completo</label>
+            <input id="empName" required placeholder="Nome do funcionário">
+          </div>
+          <div>
+            <label>Usuário</label>
+            <input id="empUsername" required minlength="3" placeholder="Ex: joao">
+          </div>
+          <div>
+            <label>Senha</label>
+            <input id="empPassword" type="password" required minlength="8" placeholder="Mínimo 8 caracteres">
+          </div>
+          <div>
+            <label>Tipo de pagamento</label>
+            <select id="payType" required>
+              <option value="daily">Diária</option>
+              <option value="hourly">Por hora</option>
+              <option value="fortnightly">Quinzenal</option>
+            </select>
+          </div>
+          <div>
+            <label>Valor em reais (R$)</label>
+            <input id="payAmount" type="number" min="0.01" step="0.01" required placeholder="Ex: 60,00">
+          </div>
+        </div>
+        <button id="saveEmployee" type="submit">Cadastrar funcionário</button>
+        <div id="employeeMessage"></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Funcionários cadastrados</h3>
+      <div id="employeeList">Carregando...</div>
+      <button class="secondary" onclick="loadEmployees()">Atualizar lista</button>
+    </div>
   </section>
-</div>
+
+  <section id="employee" class="hidden">
+    <div class="card">
+      <h2>Área do funcionário</h2>
+      <p>Bem-vindo ao M Cortes.</p>
+      <p class="small">Seu acesso está ativo.</p>
+    </div>
+  </section>
+</main>
 
 <script>
 const SUPABASE_URL = "https://dkfjbuhaekyfkplszcmj.supabase.co";
 const SUPABASE_KEY = "sb_publishable_c26ZNxaoDtIqeEVB7uc0PQ_2IU-zj_W";
-
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+const $ = id => document.getElementById(id);
+
+function show(id){
+  ["login","admin","employee"].forEach(x => $(x).classList.add("hidden"));
+  $(id).classList.remove("hidden");
+  $("logoutBtn").classList.toggle("hidden", id === "login");
+}
+
 async function login(){
-  const username = document.getElementById("username").value.trim();
-  const password = document.getElementById("password").value;
-  const message = document.getElementById("message");
-  const button = document.getElementById("loginButton");
+  const username = $("loginUser").value.trim();
+  const password = $("loginPass").value;
+  $("loginMessage").textContent = "Entrando...";
+  $("loginBtn").disabled = true;
 
-  if(!username || !password){
-    message.textContent = "Preencha usuário e senha.";
-    return;
+  try{
+    const email = username.toLowerCase() === "admin"
+      ? "admin@m-cortes.local"
+      : username.toLowerCase() + "@m-cortes.local";
+
+    const {data,error} = await db.auth.signInWithPassword({email,password});
+    if(error) throw error;
+
+    const {data:profile,error:profileError} = await db
+      .from("profiles").select("role,username")
+      .eq("user_id",data.user.id).single();
+
+    if(profileError) throw profileError;
+
+    if(profile.role === "admin"){
+      show("admin");
+      await loadEmployees();
+    }else{
+      show("employee");
+    }
+  }catch(error){
+    $("loginMessage").textContent = "Erro: " + error.message;
+  }finally{
+    $("loginBtn").disabled = false;
   }
-
-  button.disabled = true;
-  message.textContent = "Entrando...";
-
-  const email = username.toLowerCase() === "admin"
-    ? "admin@m-cortes.local"
-    : username.toLowerCase() + "@m-cortes.local";
-
-  const {data,error} = await db.auth.signInWithPassword({
-    email,
-    password
-  });
-
-  button.disabled = false;
-
-  if(error){
-    message.textContent = "Erro ao entrar: " + error.message;
-    return;
-  }
-
-  document.getElementById("login").style.display = "none";
-  document.getElementById("panel").style.display = "block";
-  document.getElementById("welcome").textContent = "Bem-vindo, " + username + "!";
 }
 
 async function logout(){
   await db.auth.signOut();
-  document.getElementById("panel").style.display = "none";
-  document.getElementById("login").style.display = "block";
-  document.getElementById("password").value = "";
-  document.getElementById("message").textContent = "";
+  show("login");
+  $("loginPass").value = "";
 }
+
+$("employeeForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const button = $("saveEmployee");
+  const message = $("employeeMessage");
+  button.disabled = true;
+  message.textContent = "Cadastrando...";
+
+  try{
+    const {data:{session}} = await db.auth.getSession();
+    if(!session) throw new Error("Faça login novamente.");
+
+    const response = await db.functions.invoke("criar-funcionario",{
+      body:{
+        name:$("empName").value.trim(),
+        username:$("empUsername").value.trim(),
+        password:$("empPassword").value,
+        pay_type:$("payType").value,
+        pay_amount:Number($("payAmount").value)
+      }
+    });
+
+    if(response.error){
+      const details = response.error.context
+        ? await response.error.context.json().catch(()=>null)
+        : null;
+      throw new Error(details?.error || response.error.message);
+    }
+
+    if(response.data?.error) throw new Error(response.data.error);
+
+    message.textContent = "Funcionário cadastrado com sucesso!";
+    $("employeeForm").reset();
+    await loadEmployees();
+  }catch(error){
+    message.textContent = "Erro: " + error.message;
+  }finally{
+    button.disabled = false;
+  }
+});
+
+async function loadEmployees(){
+  $("employeeList").textContent = "Carregando...";
+  const {data,error} = await db.from("employees")
+    .select("id,name,username,pay_type,pay_amount,active")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    $("employeeList").textContent = "Erro ao carregar: " + error.message;
+    return;
+  }
+
+  if(!data.length){
+    $("employeeList").textContent = "Nenhum funcionário cadastrado ainda.";
+    return;
+  }
+
+  $("employeeList").innerHTML = data.map(emp=>`
+    <div class="item">
+      <strong>${escapeHTML(emp.name)}</strong>
+      <div class="small">Usuário: ${escapeHTML(emp.username)}</div>
+      <div class="small">Pagamento: ${escapeHTML(emp.pay_type)} — R$ ${Number(emp.pay_amount).toFixed(2).replace(".",",")}</div>
+      <div class="small">Status: ${emp.active ? "Ativo" : "Inativo"}</div>
+    </div>
+  `).join("");
+}
+
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,char=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[char]);
+}
+
+async function restoreSession(){
+  const {data:{session}} = await db.auth.getSession();
+  if(!session) return;
+
+  const {data:profile} = await db.from("profiles")
+    .select("role").eq("user_id",session.user.id).single();
+
+  if(profile?.role === "admin"){
+    show("admin");
+    await loadEmployees();
+  }else if(profile){
+    show("employee");
+  }
+}
+
+restoreSession();
 </script>
 </body>
 </html>
