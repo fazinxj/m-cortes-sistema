@@ -8,261 +8,88 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f2f6fc;color:#172b4d}
-header{background:#1256c5;color:white;padding:22px}
-header h1{margin:0;font-size:23px}
-header p{margin:6px 0 0;font-size:13px}
-main{max-width:1000px;margin:25px auto;padding:15px}
-.card{background:white;padding:22px;border-radius:14px;margin-bottom:18px;box-shadow:0 3px 14px #163b6610}
-h2{font-size:19px;margin-top:0}
-input,select,button{width:100%;padding:13px;margin:7px 0;border:1px solid #d6dfeb;border-radius:8px;font-size:15px}
-button{background:#1256c5;color:white;border:0;font-weight:bold;cursor:pointer}
-button.secondary{background:#e7efff;color:#1256c5}
-button.danger{background:#c93636}
-.hidden{display:none}
-.info{padding:12px;background:#edf4ff;border-radius:8px;margin:10px 0}
-nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
-nav button{width:auto;flex:1;min-width:100px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-td,th{padding:10px;border-bottom:1px solid #e5eaf1;text-align:left}
-.small{font-size:12px;color:#718096}
+body{margin:0;font-family:Arial;background:#f1f5f9;color:#172554;min-height:100vh;display:grid;place-items:center;padding:20px}
+.card{background:white;padding:28px;border-radius:18px;width:100%;max-width:390px;box-shadow:0 8px 30px #0f172a12}
+h1{margin:0;color:#155eef;text-align:center}
+p{text-align:center;color:#64748b}
+label{display:block;margin:16px 0 6px;font-weight:bold}
+input{width:100%;padding:14px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px}
+button{width:100%;padding:14px;border:0;border-radius:9px;background:#155eef;color:white;font-size:16px;font-weight:bold;margin-top:20px}
+button:disabled{opacity:.6}
+#message{font-size:14px;text-align:center;margin-top:15px}
+#panel{display:none}
 </style>
 </head>
 <body>
-<header>
-<h1>M Cortes</h1>
-<p>Sistema de gestão e pagamentos</p>
-</header>
-
-<main>
-<section id="login" class="card">
-<h2>Acessar sistema</h2>
-<p class="small">Entre com seu usuário e senha.</p>
-<input id="username" placeholder="Usuário" autocomplete="username">
-<input id="password" type="password" placeholder="Senha" autocomplete="current-password">
-<button onclick="entrar()">Entrar</button>
-<p id="loginMsg" class="small"></p>
-</section>
-
-<section id="app" class="hidden">
 <div class="card">
-<strong id="welcome">Bem-vindo!</strong>
-<button class="secondary" onclick="sair()">Sair</button>
-</div>
+  <h1>M Cortes</h1>
+  <p>Sistema de gestão e pagamentos</p>
 
-<div id="adminPanel" class="hidden">
-<nav>
-<button onclick="aba('inicio')">Início</button>
-<button onclick="aba('funcionarios')">Funcionários</button>
-<button onclick="aba('ponto')">Ponto</button>
-<button onclick="aba('fechamentos')">Pagamentos</button>
-</nav>
+  <section id="login">
+    <label>Usuário</label>
+    <input id="username" placeholder="Digite seu usuário" autocomplete="username">
 
-<div id="inicio" class="card">
-<h2>Painel administrativo</h2>
-<div class="info">Bem-vindo ao sistema M Cortes.</div>
-<p>Funcionários cadastrados: <strong id="totalFuncionarios">0</strong></p>
-<p>Fechamentos registrados: <strong id="totalFechamentos">0</strong></p>
-</div>
+    <label>Senha</label>
+    <input id="password" type="password" placeholder="Digite sua senha" autocomplete="current-password">
 
-<div id="funcionarios" class="card hidden">
-<h2>Funcionários</h2>
-<input id="nomeFuncionario" placeholder="Nome completo">
-<input id="usuarioFuncionario" placeholder="Nome de usuário">
-<select id="tipoPagamento">
-<option value="daily">Diária</option>
-<option value="hourly">Por hora</option>
-<option value="fortnightly">Quinzena fixa</option>
-</select>
-<input id="valorPagamento" type="number" step="0.01" placeholder="Valor em R$">
-<button onclick="cadastrarFuncionario()">Cadastrar funcionário</button>
-<div id="listaFuncionarios"></div>
-</div>
+    <button id="loginButton" onclick="login()">Entrar</button>
+    <div id="message"></div>
+  </section>
 
-<div id="ponto" class="card hidden">
-<h2>Registrar ponto</h2>
-<select id="pontoFuncionario"></select>
-<label>Data</label>
-<input id="dataPonto" type="date">
-<label>Entrada</label>
-<input id="entradaPonto" type="time">
-<label>Saída</label>
-<input id="saidaPonto" type="time">
-<label><input id="semAlmoco" type="checkbox" style="width:auto"> Trabalhou direto, sem almoço</label>
-<button onclick="registrarPonto()">Salvar ponto</button>
+  <section id="panel">
+    <h2 id="welcome">Bem-vindo!</h2>
+    <p>Login realizado com sucesso.</p>
+    <button onclick="logout()">Sair</button>
+  </section>
 </div>
-
-<div id="fechamentos" class="card hidden">
-<h2>Pagamentos e fechamentos</h2>
-<p class="small">Os valores serão calculados com as regras configuradas na próxima etapa.</p>
-<div id="listaFechamentos"></div>
-</div>
-</div>
-
-<div id="employeePanel" class="hidden">
-<div class="card">
-<h2>Meu painel</h2>
-<div class="info">A receber</div>
-<h2 id="meuValor">R$ 0,00</h2>
-<p id="meuStatus">Consulte seus fechamentos.</p>
-<h3>Histórico de pagamentos</h3>
-<div id="meuHistorico"></div>
-<h3>Meus descontos</h3>
-<div id="meusDescontos"></div>
-</div>
-</div>
-</section>
-</main>
 
 <script>
 const SUPABASE_URL = "https://dkfjbuhaekyfkplszcmj.supabase.co";
 const SUPABASE_KEY = "sb_publishable_c26ZNxaoDtIqeEVB7uc0PQ_2IU-zj_W";
 
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-let usuarioAtual = null;
-let funcionarioAtual = null;
+async function login(){
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value;
+  const message = document.getElementById("message");
+  const button = document.getElementById("loginButton");
 
-function mensagem(txt){
- document.getElementById("loginMsg").textContent=txt;
+  if(!username || !password){
+    message.textContent = "Preencha usuário e senha.";
+    return;
+  }
+
+  button.disabled = true;
+  message.textContent = "Entrando...";
+
+  const email = username.toLowerCase() === "admin"
+    ? "admin@m-cortes.local"
+    : username.toLowerCase() + "@m-cortes.local";
+
+  const {data,error} = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  button.disabled = false;
+
+  if(error){
+    message.textContent = "Erro ao entrar: " + error.message;
+    return;
+  }
+
+  document.getElementById("login").style.display = "none";
+  document.getElementById("panel").style.display = "block";
+  document.getElementById("welcome").textContent = "Bem-vindo, " + username + "!";
 }
 
-async function entrar(){
- const username=document.getElementById("username").value.trim();
- const password=document.getElementById("password").value;
- if(!username || !password){mensagem("Preencha usuário e senha.");return;}
-
- mensagem("Verificando acesso...");
-
- // O login utiliza o e-mail de autenticação associado ao usuário.
- const email=username.toLowerCase()+"@m-cortes.local";
- const {data,error}=await db.auth.signInWithPassword({email,password});
-
- if(error){mensagem("Usuário ou senha incorretos.");return;}
-
- usuarioAtual=data.user;
-
- const {data:perfil,error:erroPerfil}=await db
- .from("profiles").select("*").eq("user_id",usuarioAtual.id).single();
-
- if(erroPerfil || !perfil){
+async function logout(){
   await db.auth.signOut();
-  mensagem("Perfil não configurado. Procure o administrador.");
-  return;
- }
-
- document.getElementById("login").classList.add("hidden");
- document.getElementById("app").classList.remove("hidden");
- document.getElementById("welcome").textContent="Olá, "+perfil.username+"!";
-
- if(perfil.role==="admin"){
-  document.getElementById("adminPanel").classList.remove("hidden");
-  carregarFuncionarios();
-  carregarFechamentos();
- }else{
-  document.getElementById("employeePanel").classList.remove("hidden");
-  carregarPainelFuncionario();
- }
-}
-
-async function sair(){
- await db.auth.signOut();
- location.reload();
-}
-
-function aba(id){
- ["inicio","funcionarios","ponto","fechamentos"].forEach(x=>{
-  document.getElementById(x).classList.toggle("hidden",x!==id);
- });
-}
-
-async function carregarFuncionarios(){
- const {data,error}=await db.from("employees").select("*").order("name");
- if(error){alert(error.message);return;}
- document.getElementById("totalFuncionarios").textContent=data.length;
- document.getElementById("listaFuncionarios").innerHTML=data.map(f=>
-  `<div class="info">${f.name} — ${f.username}<br>
-  ${f.pay_type} — R$ ${Number(f.pay_amount).toFixed(2)}</div>`
- ).join("");
- document.getElementById("pontoFuncionario").innerHTML=
-  data.map(f=>`<option value="${f.id}">${f.name}</option>`).join("");
-}
-
-async function cadastrarFuncionario(){
- const name=document.getElementById("nomeFuncionario").value.trim();
- const username=document.getElementById("usuarioFuncionario").value.trim().toLowerCase();
- const pay_type=document.getElementById("tipoPagamento").value;
- const pay_amount=Number(document.getElementById("valorPagamento").value);
-
- if(!name||!username||!pay_amount||pay_amount<0){
-  alert("Preencha os dados corretamente.");return;
- }
-
- const {error}=await db.from("employees").insert({
-  name,username,pay_type,pay_amount
- });
- if(error){alert(error.message);return;}
- alert("Funcionário cadastrado. Falta criar o acesso de login na próxima etapa.");
- carregarFuncionarios();
-}
-
-async function registrarPonto(){
- const employee_id=document.getElementById("pontoFuncionario").value;
- const work_date=document.getElementById("dataPonto").value;
- const start_time=document.getElementById("entradaPonto").value;
- const end_time=document.getElementById("saidaPonto").value;
- const no_lunch=document.getElementById("semAlmoco").checked;
-
- if(!employee_id||!work_date||!start_time||!end_time){
-  alert("Preencha todos os campos.");return;
- }
-
- const {error}=await db.from("time_entries").insert({
-  employee_id,work_date,start_time,end_time,no_lunch
- });
- if(error){alert(error.message);return;}
- alert("Ponto registrado!");
-}
-
-async function carregarFechamentos(){
- const {data,error}=await db.from("payroll_closings")
- .select("*,employees(name)").order("closed_at",{ascending:false});
- if(error){return;}
- document.getElementById("totalFechamentos").textContent=data.length;
- document.getElementById("listaFechamentos").innerHTML=data.map(f=>
- `<div class="info"><strong>${f.employees?.name||"Funcionário"}</strong>
- <br>A receber: R$ ${Number(f.net_total).toFixed(2)}
- <br>Status: ${f.payment_status==="paid"?"Pago":"Pendente"}</div>`
- ).join("");
-}
-
-async function carregarPainelFuncionario(){
- const {data:func,error}=await db.from("employees")
- .select("id").eq("auth_user_id",usuarioAtual.id).single();
- if(error||!func)return;
- funcionarioAtual=func;
-
- const {data}=await db.from("payroll_closings")
- .select("*").eq("employee_id",func.id).order("closed_at",{ascending:false});
-
- if(data&&data.length){
-  const pendentes=data.filter(x=>x.payment_status==="pending");
-  const total=pendentes.reduce((s,x)=>s+Number(x.net_total),0);
-  document.getElementById("meuValor").textContent=
-   total.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
-  document.getElementById("meuStatus").textContent=
-   pendentes.length?"Pagamento pendente":"Tudo pago!";
-  document.getElementById("meuHistorico").innerHTML=data.map(x=>
-   `<div class="info">${x.start_date} até ${x.end_date}
-   <br>${Number(x.net_total).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}
-   — ${x.payment_status==="paid"?"Pago":"Pendente"}</div>`
-  ).join("");
- }
- const {data:descontos}=await db.from("discounts")
- .select("*").eq("employee_id",func.id);
- document.getElementById("meusDescontos").innerHTML=(descontos||[]).map(x=>
- `<div class="info">R$ ${Number(x.amount).toFixed(2)} — ${x.reason}</div>`
- ).join("")||"Nenhum desconto.";
+  document.getElementById("panel").style.display = "none";
+  document.getElementById("login").style.display = "block";
+  document.getElementById("password").value = "";
+  document.getElementById("message").textContent = "";
 }
 </script>
 </body>
