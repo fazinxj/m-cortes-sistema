@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>M Cortes | Gestão</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f1f5f9;font-family:Arial;color:#172554}
@@ -16,16 +17,21 @@ main{max-width:950px;margin:25px auto;padding:15px}
 h2,h3{margin-top:0}
 input,select{width:100%;padding:13px;margin:7px 0 14px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;background:white}
 label{font-weight:bold;font-size:14px}
-button{background:#155eef;color:white;border:0;padding:13px 18px;border-radius:8px;font-weight:bold;cursor:pointer}
+button{background:#155eef;color:white;border:0;padding:11px 15px;border-radius:8px;font-weight:bold;cursor:pointer;margin:4px 3px 4px 0}
 button:disabled{opacity:.5}
 .secondary{background:#64748b}
+.danger{background:#dc2626}
+.success{background:#15803d}
 .hidden{display:none!important}
 #message{margin-top:12px;font-size:14px}
-.item{padding:14px;border-bottom:1px solid #e2e8f0}
-.small{font-size:13px;color:#64748b}
+.item{padding:16px 4px;border-bottom:1px solid #e2e8f0}
+.small{font-size:13px;color:#64748b;margin:5px 0}
+.actions{margin-top:10px}
+.status{font-weight:bold}
 @media(min-width:650px){.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -34,71 +40,107 @@ button:disabled{opacity:.5}
 </header>
 
 <main>
-  <section id="login" class="card">
-    <h2>Bem-vindo!</h2>
-    <p class="small">Acesse sua conta M Cortes</p>
-    <label>Usuário</label>
-    <input id="loginUser" placeholder="Seu usuário">
-    <label>Senha</label>
-    <input id="loginPass" type="password" placeholder="Sua senha">
-    <button id="loginBtn" onclick="login()">Entrar</button>
-    <div id="loginMessage"></div>
-  </section>
 
-  <section id="admin" class="hidden">
-    <div class="card">
-      <h2>Painel administrativo</h2>
-      <p class="small">Gerenciamento da equipe e pagamentos</p>
-    </div>
+<section id="login" class="card">
+  <h2>Bem-vindo!</h2>
+  <p class="small">Acesse sua conta M Cortes</p>
+  <label>Usuário</label>
+  <input id="loginUser" placeholder="Seu usuário">
+  <label>Senha</label>
+  <input id="loginPass" type="password" placeholder="Sua senha">
+  <button id="loginBtn" onclick="login()">Entrar</button>
+  <div id="loginMessage"></div>
+</section>
 
-    <div class="card">
-      <h3>Cadastrar funcionário</h3>
-      <form id="employeeForm">
-        <div class="fields">
-          <div>
-            <label>Nome completo</label>
-            <input id="empName" required placeholder="Nome do funcionário">
-          </div>
-          <div>
-            <label>Usuário</label>
-            <input id="empUsername" required minlength="3" placeholder="Ex: joao">
-          </div>
-          <div>
-            <label>Senha</label>
-            <input id="empPassword" type="password" required minlength="8" placeholder="Mínimo 8 caracteres">
-          </div>
-          <div>
-            <label>Tipo de pagamento</label>
-            <select id="payType" required>
-              <option value="daily">Diária</option>
-              <option value="hourly">Por hora</option>
-              <option value="fortnightly">Quinzenal</option>
-            </select>
-          </div>
-          <div>
-            <label>Valor em reais (R$)</label>
-            <input id="payAmount" type="number" min="0.01" step="0.01" required placeholder="Ex: 60,00">
-          </div>
+<section id="admin" class="hidden">
+
+  <div class="card">
+    <h2>Painel administrativo</h2>
+    <p class="small">Gerenciamento da equipe e pagamentos</p>
+  </div>
+
+  <div class="card">
+    <h3>Cadastrar funcionário</h3>
+
+    <form id="employeeForm">
+      <div class="fields">
+        <div>
+          <label>Nome completo</label>
+          <input id="empName" required placeholder="Nome do funcionário">
         </div>
-        <button id="saveEmployee" type="submit">Cadastrar funcionário</button>
-        <div id="employeeMessage"></div>
-      </form>
-    </div>
 
-    <div class="card">
-      <h3>Funcionários cadastrados</h3>
-      <div id="employeeList">Carregando...</div>
-      <button class="secondary" onclick="loadEmployees()">Atualizar lista</button>
-    </div>
-  </section>
+        <div>
+          <label>Usuário</label>
+          <input id="empUsername" required minlength="3" placeholder="Ex: joao">
+        </div>
 
-  <section id="employee" class="hidden">
-    <div class="card">
-      <h2>Área do funcionário</h2>
-      <p>Bem-vindo ao M Cortes.</p>
-      <p class="small">Seu acesso está ativo.</p>
-    </div>
-  </section>
+        <div>
+          <label>Senha</label>
+          <input id="empPassword" type="password" required minlength="8" placeholder="Mínimo 8 caracteres">
+        </div>
+
+        <div>
+          <label>Tipo de pagamento</label>
+          <select id="payType" required>
+            <option value="daily">Diária</option>
+            <option value="hourly">Por hora</option>
+            <option value="fortnightly">Quinzenal</option>
+          </select>
+        </div>
+
+        <div>
+          <label>Valor em reais (R$)</label>
+          <input id="payAmount" type="number" min="0.01" step="0.01" required placeholder="Ex: 60,00">
+        </div>
+      </div>
+
+      <button id="saveEmployee" type="submit">Cadastrar funcionário</button>
+      <div id="employeeMessage"></div>
+    </form>
+  </div>
+
+  <div class="card hidden" id="editCard">
+    <h3>Editar funcionário</h3>
+
+    <form id="editForm">
+      <input type="hidden" id="editId">
+
+      <label>Nome completo</label>
+      <input id="editName" required>
+
+      <label>Tipo de pagamento</label>
+      <select id="editPayType" required>
+        <option value="daily">Diária</option>
+        <option value="hourly">Por hora</option>
+        <option value="fortnightly">Quinzenal</option>
+      </select>
+
+      <label>Valor em reais (R$)</label>
+      <input id="editPayAmount" type="number" min="0.01" step="0.01" required>
+
+      <button id="updateEmployee" type="submit">Salvar alterações</button>
+      <button type="button" class="secondary" onclick="cancelEdit()">Cancelar</button>
+
+      <div id="editMessage"></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Funcionários cadastrados</h3>
+    <div id="employeeList">Carregando...</div>
+    <button class="secondary" onclick="loadEmployees()">Atualizar lista</button>
+  </div>
+
+</section>
+
+<section id="employee" class="hidden">
+  <div class="card">
+    <h2>Área do funcionário</h2>
+    <p>Bem-vindo ao M Cortes.</p>
+    <p class="small">Seu acesso está ativo.</p>
+  </div>
+</section>
+
 </main>
 
 <script>
@@ -117,6 +159,7 @@ function show(id){
 async function login(){
   const username = $("loginUser").value.trim();
   const password = $("loginPass").value;
+
   $("loginMessage").textContent = "Entrando...";
   $("loginBtn").disabled = true;
 
@@ -125,12 +168,17 @@ async function login(){
       ? "admin@m-cortes.local"
       : username.toLowerCase() + "@m-cortes.local";
 
-    const {data,error} = await db.auth.signInWithPassword({email,password});
+    const {data,error} = await db.auth.signInWithPassword({
+      email,password
+    });
+
     if(error) throw error;
 
     const {data:profile,error:profileError} = await db
-      .from("profiles").select("role,username")
-      .eq("user_id",data.user.id).single();
+      .from("profiles")
+      .select("role,username")
+      .eq("user_id",data.user.id)
+      .single();
 
     if(profileError) throw profileError;
 
@@ -140,6 +188,7 @@ async function login(){
     }else{
       show("employee");
     }
+
   }catch(error){
     $("loginMessage").textContent = "Erro: " + error.message;
   }finally{
@@ -149,14 +198,17 @@ async function login(){
 
 async function logout(){
   await db.auth.signOut();
+  cancelEdit();
   show("login");
   $("loginPass").value = "";
 }
 
 $("employeeForm").addEventListener("submit",async event=>{
   event.preventDefault();
+
   const button = $("saveEmployee");
   const message = $("employeeMessage");
+
   button.disabled = true;
   message.textContent = "Cadastrando...";
 
@@ -164,7 +216,7 @@ $("employeeForm").addEventListener("submit",async event=>{
     const {data:{session}} = await db.auth.getSession();
     if(!session) throw new Error("Faça login novamente.");
 
-const response = await db.functions.invoke("smooth-responder",{
+    const response = await db.functions.invoke("smooth-responder",{
       body:{
         name:$("empName").value.trim(),
         username:$("empUsername").value.trim(),
@@ -174,23 +226,26 @@ const response = await db.functions.invoke("smooth-responder",{
       }
     });
 
-if(response.error){
-  let detalhe = "";
-  try {
-    const ctx = response.error.context;
-    if(ctx && typeof ctx.clone === "function"){
-      detalhe = await ctx.clone().text();
+    if(response.error){
+      let detalhe = "";
+      try{
+        const ctx = response.error.context;
+        if(ctx && typeof ctx.clone === "function"){
+          detalhe = await ctx.clone().text();
+        }
+      }catch(e){}
+
+      throw new Error(detalhe || response.error.message);
     }
-  } catch(e) {}
 
-  throw new Error(detalhe || response.error.message);
-}
-
-    if(response.data?.error) throw new Error(response.data.error);
+    if(response.data?.error){
+      throw new Error(response.data.error);
+    }
 
     message.textContent = "Funcionário cadastrado com sucesso!";
     $("employeeForm").reset();
     await loadEmployees();
+
   }catch(error){
     message.textContent = "Erro: " + error.message;
   }finally{
@@ -200,7 +255,9 @@ if(response.error){
 
 async function loadEmployees(){
   $("employeeList").textContent = "Carregando...";
-  const {data,error} = await db.from("employees")
+
+  const {data,error} = await db
+    .from("employees")
     .select("id,name,username,pay_type,pay_amount,active")
     .order("created_at",{ascending:false});
 
@@ -217,16 +274,141 @@ async function loadEmployees(){
   $("employeeList").innerHTML = data.map(emp=>`
     <div class="item">
       <strong>${escapeHTML(emp.name)}</strong>
+
       <div class="small">Usuário: ${escapeHTML(emp.username)}</div>
-      <div class="small">Pagamento: ${escapeHTML(emp.pay_type)} — R$ ${Number(emp.pay_amount).toFixed(2).replace(".",",")}</div>
-      <div class="small">Status: ${emp.active ? "Ativo" : "Inativo"}</div>
+
+      <div class="small">
+        Pagamento: ${payTypeName(emp.pay_type)} —
+        R$ ${Number(emp.pay_amount).toFixed(2).replace(".",",")}
+      </div>
+
+      <div class="small status">
+        Status: ${emp.active ? "Ativo" : "Inativo"}
+      </div>
+
+      <div class="actions">
+        <button onclick="editEmployee('${emp.id}')">
+          Editar
+        </button>
+
+        ${
+          emp.active
+          ? `<button class="danger" onclick="toggleEmployee('${emp.id}',false)">
+               Excluir
+             </button>`
+          : `<button class="success" onclick="toggleEmployee('${emp.id}',true)">
+               Reativar
+             </button>`
+        }
+      </div>
     </div>
   `).join("");
 }
 
+function payTypeName(type){
+  return {
+    daily:"Diária",
+    hourly:"Por hora",
+    fortnightly:"Quinzenal"
+  }[type] || type;
+}
+
+async function editEmployee(id){
+  $("editCard").classList.remove("hidden");
+  $("editMessage").textContent = "Carregando funcionário...";
+
+  const {data,error} = await db
+    .from("employees")
+    .select("id,name,pay_type,pay_amount")
+    .eq("id",id)
+    .single();
+
+  if(error){
+    $("editMessage").textContent = "Erro: " + error.message;
+    return;
+  }
+
+  $("editId").value = data.id;
+  $("editName").value = data.name;
+  $("editPayType").value = data.pay_type;
+  $("editPayAmount").value = data.pay_amount;
+
+  $("editMessage").textContent = "";
+  $("editCard").scrollIntoView({behavior:"smooth"});
+}
+
+function cancelEdit(){
+  $("editForm").reset();
+  $("editCard").classList.add("hidden");
+  $("editMessage").textContent = "";
+}
+
+$("editForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+
+  const button = $("updateEmployee");
+  button.disabled = true;
+  $("editMessage").textContent = "Salvando alterações...";
+
+  try{
+    const id = $("editId").value;
+
+    const {error} = await db
+      .from("employees")
+      .update({
+        name:$("editName").value.trim(),
+        pay_type:$("editPayType").value,
+        pay_amount:Number($("editPayAmount").value)
+      })
+      .eq("id",id);
+
+    if(error) throw error;
+
+    $("editMessage").textContent = "Alterações salvas!";
+    await loadEmployees();
+
+    setTimeout(cancelEdit,800);
+
+  }catch(error){
+    $("editMessage").textContent = "Erro: " + error.message;
+  }finally{
+    button.disabled = false;
+  }
+});
+
+async function toggleEmployee(id,active){
+  const confirmMessage = active
+    ? "Deseja reativar este funcionário?"
+    : "Deseja excluir este funcionário da lista de ativos? O histórico será preservado.";
+
+  if(!confirm(confirmMessage)) return;
+
+  try{
+    const {error} = await db
+      .from("employees")
+      .update({active})
+      .eq("id",id);
+
+    if(error) throw error;
+
+    await loadEmployees();
+
+    alert(active
+      ? "Funcionário reativado com sucesso!"
+      : "Funcionário desativado com sucesso!");
+
+  }catch(error){
+    alert("Erro: " + error.message);
+  }
+}
+
 function escapeHTML(value){
   return String(value).replace(/[&<>"']/g,char=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
   })[char]);
 }
 
@@ -234,8 +416,11 @@ async function restoreSession(){
   const {data:{session}} = await db.auth.getSession();
   if(!session) return;
 
-  const {data:profile} = await db.from("profiles")
-    .select("role").eq("user_id",session.user.id).single();
+  const {data:profile} = await db
+    .from("profiles")
+    .select("role")
+    .eq("user_id",session.user.id)
+    .single();
 
   if(profile?.role === "admin"){
     show("admin");
@@ -247,5 +432,6 @@ async function restoreSession(){
 
 restoreSession();
 </script>
+
 </body>
 </html>
