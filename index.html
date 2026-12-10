@@ -6,7 +6,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>M Cortes | Gestão</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f1f5f9;font-family:Arial;color:#172554}
@@ -17,21 +16,21 @@ main{max-width:950px;margin:25px auto;padding:15px}
 h2,h3{margin-top:0}
 input,select{width:100%;padding:13px;margin:7px 0 14px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;background:white}
 label{font-weight:bold;font-size:14px}
-button{background:#155eef;color:white;border:0;padding:11px 15px;border-radius:8px;font-weight:bold;cursor:pointer;margin:4px 3px 4px 0}
+button{background:#155eef;color:white;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin:4px 3px 4px 0}
 button:disabled{opacity:.5}
 .secondary{background:#64748b}
 .danger{background:#dc2626}
 .success{background:#15803d}
 .hidden{display:none!important}
-#message{margin-top:12px;font-size:14px}
-.item{padding:16px 4px;border-bottom:1px solid #e2e8f0}
+.item{padding:15px 4px;border-bottom:1px solid #e2e8f0}
 .small{font-size:13px;color:#64748b;margin:5px 0}
-.actions{margin-top:10px}
+.fields{display:grid;grid-template-columns:1fr;gap:5px}
+.section-title{margin-top:22px;padding-top:15px;border-top:1px solid #e2e8f0}
+.message{font-size:14px;margin-top:12px}
 .status{font-weight:bold}
-@media(min-width:650px){.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}}
+@media(min-width:650px){.fields{grid-template-columns:1fr 1fr;gap:12px}}
 </style>
 </head>
-
 <body>
 
 <header>
@@ -49,9 +48,10 @@ button:disabled{opacity:.5}
   <label>Senha</label>
   <input id="loginPass" type="password" placeholder="Sua senha">
   <button id="loginBtn" onclick="login()">Entrar</button>
-  <div id="loginMessage"></div>
+  <div id="loginMessage" class="message"></div>
 </section>
 
+<!-- ADMIN -->
 <section id="admin" class="hidden">
 
   <div class="card">
@@ -61,24 +61,20 @@ button:disabled{opacity:.5}
 
   <div class="card">
     <h3>Cadastrar funcionário</h3>
-
     <form id="employeeForm">
       <div class="fields">
         <div>
           <label>Nome completo</label>
           <input id="empName" required placeholder="Nome do funcionário">
         </div>
-
         <div>
           <label>Usuário</label>
           <input id="empUsername" required minlength="3" placeholder="Ex: joao">
         </div>
-
         <div>
           <label>Senha</label>
           <input id="empPassword" type="password" required minlength="8" placeholder="Mínimo 8 caracteres">
         </div>
-
         <div>
           <label>Tipo de pagamento</label>
           <select id="payType" required>
@@ -87,41 +83,33 @@ button:disabled{opacity:.5}
             <option value="fortnightly">Quinzenal</option>
           </select>
         </div>
-
         <div>
           <label>Valor em reais (R$)</label>
-          <input id="payAmount" type="number" min="0.01" step="0.01" required placeholder="Ex: 60,00">
+          <input id="payAmount" type="number" min="0.01" step="0.01" required>
         </div>
       </div>
-
       <button id="saveEmployee" type="submit">Cadastrar funcionário</button>
-      <div id="employeeMessage"></div>
+      <div id="employeeMessage" class="message"></div>
     </form>
   </div>
 
   <div class="card hidden" id="editCard">
     <h3>Editar funcionário</h3>
-
     <form id="editForm">
       <input type="hidden" id="editId">
-
       <label>Nome completo</label>
       <input id="editName" required>
-
       <label>Tipo de pagamento</label>
-      <select id="editPayType" required>
+      <select id="editPayType">
         <option value="daily">Diária</option>
         <option value="hourly">Por hora</option>
         <option value="fortnightly">Quinzenal</option>
       </select>
-
       <label>Valor em reais (R$)</label>
       <input id="editPayAmount" type="number" min="0.01" step="0.01" required>
-
       <button id="updateEmployee" type="submit">Salvar alterações</button>
       <button type="button" class="secondary" onclick="cancelEdit()">Cancelar</button>
-
-      <div id="editMessage"></div>
+      <div id="editMessage" class="message"></div>
     </form>
   </div>
 
@@ -131,14 +119,87 @@ button:disabled{opacity:.5}
     <button class="secondary" onclick="loadEmployees()">Atualizar lista</button>
   </div>
 
+  <div class="card">
+    <h3>Bate-pontos da equipe</h3>
+    <p class="small">Registros enviados pelos funcionários.</p>
+    <div id="adminPunchList">Carregando...</div>
+    <button class="secondary" onclick="loadAdminPunches()">Atualizar bate-pontos</button>
+  </div>
+
 </section>
 
+<!-- FUNCIONÁRIO -->
 <section id="employee" class="hidden">
+
   <div class="card">
-    <h2>Área do funcionário</h2>
-    <p>Bem-vindo ao M Cortes.</p>
-    <p class="small">Seu acesso está ativo.</p>
+    <h2>Meu bate-ponto</h2>
+    <p class="small">Registre seus horários de trabalho.</p>
+    <p><strong id="employeeWelcome"></strong></p>
+
+    <form id="punchForm">
+
+      <label>Data do trabalho</label>
+      <input id="workDate" type="date" required>
+
+      <div class="section-title">
+        <h3>Horário de trabalho</h3>
+      </div>
+
+      <div class="fields">
+        <div>
+          <label>Entrou</label>
+          <input id="startTime" type="time" required>
+        </div>
+        <div>
+          <label>Saída</label>
+          <input id="endTime" type="time" required>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <h3>Parada</h3>
+        <p class="small">Se não teve parada, deixe os campos vazios.</p>
+      </div>
+
+      <div class="fields">
+        <div>
+          <label>Início da parada</label>
+          <input id="breakStart" type="time">
+        </div>
+        <div>
+          <label>Fim da parada</label>
+          <input id="breakEnd" type="time">
+        </div>
+      </div>
+
+      <div class="section-title">
+        <h3>Hora extra</h3>
+        <p class="small">Se não teve extra, deixe os campos vazios.</p>
+      </div>
+
+      <div class="fields">
+        <div>
+          <label>Início da extra</label>
+          <input id="extraStart" type="time">
+        </div>
+        <div>
+          <label>Fim da extra</label>
+          <input id="extraEnd" type="time">
+        </div>
+      </div>
+
+      <button id="savePunch" type="submit">Enviar bate-ponto</button>
+      <div id="punchMessage" class="message"></div>
+    </form>
   </div>
+
+  <div class="card">
+    <h3>Meus registros</h3>
+    <p class="small">Aqui aparecem somente seus horários. Valores de pagamento não são exibidos.</p>
+    <div id="myPunchList">Carregando...</div>
+    <button class="secondary" onclick="loadMyPunches()">Atualizar registros</button>
+  </div>
+
 </section>
 
 </main>
@@ -149,11 +210,40 @@ const SUPABASE_KEY = "sb_publishable_c26ZNxaoDtIqeEVB7uc0PQ_2IU-zj_W";
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const $ = id => document.getElementById(id);
+let currentEmployee = null;
+
+function today(){
+  const d = new Date();
+  const offset = d.getTimezoneOffset();
+  return new Date(d.getTime() - offset * 60000).toISOString().slice(0,10);
+}
 
 function show(id){
   ["login","admin","employee"].forEach(x => $(x).classList.add("hidden"));
   $(id).classList.remove("hidden");
-  $("logoutBtn").classList.toggle("hidden", id === "login");
+  $("logoutBtn").classList.toggle("hidden",id === "login");
+}
+
+function timeText(value){
+  return value ? String(value).slice(0,5) : "—";
+}
+
+function payTypeName(type){
+  return {
+    daily:"Diária",
+    hourly:"Por hora",
+    fortnightly:"Quinzenal"
+  }[type] || type;
+}
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g,char=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
 }
 
 async function login(){
@@ -168,26 +258,10 @@ async function login(){
       ? "admin@m-cortes.local"
       : username.toLowerCase() + "@m-cortes.local";
 
-    const {data,error} = await db.auth.signInWithPassword({
-      email,password
-    });
-
+    const {data,error} = await db.auth.signInWithPassword({email,password});
     if(error) throw error;
 
-    const {data:profile,error:profileError} = await db
-      .from("profiles")
-      .select("role,username")
-      .eq("user_id",data.user.id)
-      .single();
-
-    if(profileError) throw profileError;
-
-    if(profile.role === "admin"){
-      show("admin");
-      await loadEmployees();
-    }else{
-      show("employee");
-    }
+    await openUserArea(data.user.id);
 
   }catch(error){
     $("loginMessage").textContent = "Erro: " + error.message;
@@ -196,8 +270,43 @@ async function login(){
   }
 }
 
+async function openUserArea(userId){
+  const {data:profile,error} = await db
+    .from("profiles")
+    .select("role,username")
+    .eq("user_id",userId)
+    .single();
+
+  if(error) throw error;
+
+  if(profile.role === "admin"){
+    currentEmployee = null;
+    show("admin");
+    await Promise.all([loadEmployees(),loadAdminPunches()]);
+    return;
+  }
+
+  const {data:employee,error:employeeError} = await db
+    .from("employees")
+    .select("id,name,active")
+    .eq("auth_user_id",userId)
+    .maybeSingle();
+
+  if(employeeError) throw employeeError;
+  if(!employee || !employee.active){
+    throw new Error("Funcionário não encontrado ou inativo.");
+  }
+
+  currentEmployee = employee;
+  $("employeeWelcome").textContent = "Olá, " + employee.name + "!";
+  $("workDate").value = today();
+  show("employee");
+  await loadMyPunches();
+}
+
 async function logout(){
   await db.auth.signOut();
+  currentEmployee = null;
   cancelEdit();
   show("login");
   $("loginPass").value = "";
@@ -207,10 +316,8 @@ $("employeeForm").addEventListener("submit",async event=>{
   event.preventDefault();
 
   const button = $("saveEmployee");
-  const message = $("employeeMessage");
-
   button.disabled = true;
-  message.textContent = "Cadastrando...";
+  $("employeeMessage").textContent = "Cadastrando...";
 
   try{
     const {data:{session}} = await db.auth.getSession();
@@ -227,27 +334,24 @@ $("employeeForm").addEventListener("submit",async event=>{
     });
 
     if(response.error){
-      let detalhe = "";
+      let detail = "";
       try{
         const ctx = response.error.context;
         if(ctx && typeof ctx.clone === "function"){
-          detalhe = await ctx.clone().text();
+          detail = await ctx.clone().text();
         }
       }catch(e){}
-
-      throw new Error(detalhe || response.error.message);
+      throw new Error(detail || response.error.message);
     }
 
-    if(response.data?.error){
-      throw new Error(response.data.error);
-    }
+    if(response.data?.error) throw new Error(response.data.error);
 
-    message.textContent = "Funcionário cadastrado com sucesso!";
+    $("employeeMessage").textContent = "Funcionário cadastrado com sucesso!";
     $("employeeForm").reset();
     await loadEmployees();
 
   }catch(error){
-    message.textContent = "Erro: " + error.message;
+    $("employeeMessage").textContent = "Erro: " + error.message;
   }finally{
     button.disabled = false;
   }
@@ -256,72 +360,43 @@ $("employeeForm").addEventListener("submit",async event=>{
 async function loadEmployees(){
   $("employeeList").textContent = "Carregando...";
 
-  const {data,error} = await db
-    .from("employees")
+  const {data,error} = await db.from("employees")
     .select("id,name,username,pay_type,pay_amount,active")
     .order("created_at",{ascending:false});
 
   if(error){
-    $("employeeList").textContent = "Erro ao carregar: " + error.message;
+    $("employeeList").textContent = "Erro: " + error.message;
     return;
   }
 
   if(!data.length){
-    $("employeeList").textContent = "Nenhum funcionário cadastrado ainda.";
+    $("employeeList").textContent = "Nenhum funcionário cadastrado.";
     return;
   }
 
   $("employeeList").innerHTML = data.map(emp=>`
     <div class="item">
       <strong>${escapeHTML(emp.name)}</strong>
-
       <div class="small">Usuário: ${escapeHTML(emp.username)}</div>
-
-      <div class="small">
-        Pagamento: ${payTypeName(emp.pay_type)} —
-        R$ ${Number(emp.pay_amount).toFixed(2).replace(".",",")}
-      </div>
-
-      <div class="small status">
-        Status: ${emp.active ? "Ativo" : "Inativo"}
-      </div>
-
-      <div class="actions">
-        <button onclick="editEmployee('${emp.id}')">
-          Editar
-        </button>
-
-        ${
-          emp.active
-          ? `<button class="danger" onclick="toggleEmployee('${emp.id}',false)">
-               Excluir
-             </button>`
-          : `<button class="success" onclick="toggleEmployee('${emp.id}',true)">
-               Reativar
-             </button>`
-        }
-      </div>
+      <div class="small">Pagamento: ${payTypeName(emp.pay_type)} — R$ ${Number(emp.pay_amount).toFixed(2).replace(".",",")}</div>
+      <div class="small status">Status: ${emp.active ? "Ativo" : "Inativo"}</div>
+      <button onclick="editEmployee('${emp.id}')">Editar</button>
+      ${
+        emp.active
+        ? `<button class="danger" onclick="toggleEmployee('${emp.id}',false)">Excluir</button>`
+        : `<button class="success" onclick="toggleEmployee('${emp.id}',true)">Reativar</button>`
+      }
     </div>
   `).join("");
 }
 
-function payTypeName(type){
-  return {
-    daily:"Diária",
-    hourly:"Por hora",
-    fortnightly:"Quinzenal"
-  }[type] || type;
-}
-
 async function editEmployee(id){
   $("editCard").classList.remove("hidden");
-  $("editMessage").textContent = "Carregando funcionário...";
+  $("editMessage").textContent = "Carregando...";
 
-  const {data,error} = await db
-    .from("employees")
+  const {data,error} = await db.from("employees")
     .select("id,name,pay_type,pay_amount")
-    .eq("id",id)
-    .single();
+    .eq("id",id).single();
 
   if(error){
     $("editMessage").textContent = "Erro: " + error.message;
@@ -332,12 +407,12 @@ async function editEmployee(id){
   $("editName").value = data.name;
   $("editPayType").value = data.pay_type;
   $("editPayAmount").value = data.pay_amount;
-
   $("editMessage").textContent = "";
   $("editCard").scrollIntoView({behavior:"smooth"});
 }
 
 function cancelEdit(){
+  if(!$("editForm")) return;
   $("editForm").reset();
   $("editCard").classList.add("hidden");
   $("editMessage").textContent = "";
@@ -348,25 +423,21 @@ $("editForm").addEventListener("submit",async event=>{
 
   const button = $("updateEmployee");
   button.disabled = true;
-  $("editMessage").textContent = "Salvando alterações...";
+  $("editMessage").textContent = "Salvando...";
 
   try{
-    const id = $("editId").value;
-
-    const {error} = await db
-      .from("employees")
+    const {error} = await db.from("employees")
       .update({
         name:$("editName").value.trim(),
         pay_type:$("editPayType").value,
         pay_amount:Number($("editPayAmount").value)
       })
-      .eq("id",id);
+      .eq("id",$("editId").value);
 
     if(error) throw error;
 
     $("editMessage").textContent = "Alterações salvas!";
     await loadEmployees();
-
     setTimeout(cancelEdit,800);
 
   }catch(error){
@@ -377,61 +448,192 @@ $("editForm").addEventListener("submit",async event=>{
 });
 
 async function toggleEmployee(id,active){
-  const confirmMessage = active
+  const message = active
     ? "Deseja reativar este funcionário?"
-    : "Deseja excluir este funcionário da lista de ativos? O histórico será preservado.";
+    : "Deseja desativar este funcionário? O histórico será preservado.";
 
-  if(!confirm(confirmMessage)) return;
+  if(!confirm(message)) return;
+
+  const {error} = await db.from("employees")
+    .update({active})
+    .eq("id",id);
+
+  if(error){
+    alert("Erro: " + error.message);
+    return;
+  }
+
+  await loadEmployees();
+  alert(active ? "Funcionário reativado!" : "Funcionário desativado!");
+}
+
+/* ENVIO DO BATE-PONTO DO FUNCIONÁRIO */
+$("punchForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+
+  if(!currentEmployee){
+    $("punchMessage").textContent = "Faça login novamente.";
+    return;
+  }
+
+  const button = $("savePunch");
+  button.disabled = true;
+  $("punchMessage").textContent = "Enviando bate-ponto...";
 
   try{
-    const {error} = await db
-      .from("employees")
-      .update({active})
-      .eq("id",id);
+    const date = $("workDate").value;
+    const start = $("startTime").value;
+    const end = $("endTime").value;
+    const breakStart = $("breakStart").value;
+    const breakEnd = $("breakEnd").value;
+    const extraStart = $("extraStart").value;
+    const extraEnd = $("extraEnd").value;
 
-    if(error) throw error;
+    if(!date || !start || !end){
+      throw new Error("Preencha a data, entrada e saída.");
+    }
 
-    await loadEmployees();
+    if(end <= start){
+      throw new Error("A saída precisa ser depois da entrada.");
+    }
 
-    alert(active
-      ? "Funcionário reativado com sucesso!"
-      : "Funcionário desativado com sucesso!");
+    if(Boolean(breakStart) !== Boolean(breakEnd)){
+      throw new Error("Preencha o início e o fim da parada.");
+    }
+
+    if(Boolean(extraStart) !== Boolean(extraEnd)){
+      throw new Error("Preencha o início e o fim da hora extra.");
+    }
+
+    if(breakStart && (breakEnd <= breakStart)){
+      throw new Error("O fim da parada precisa ser depois do início.");
+    }
+
+    if(extraStart && (extraEnd <= extraStart)){
+      throw new Error("O fim da extra precisa ser depois do início.");
+    }
+
+    const {data:{session}} = await db.auth.getSession();
+    if(!session) throw new Error("Sua sessão expirou. Entre novamente.");
+
+    const {error} = await db.from("work_entries").insert({
+      employee_id:currentEmployee.id,
+      work_date:date,
+      start_time:start,
+      end_time:end,
+      break_start:breakStart || null,
+      break_end:breakEnd || null,
+      extra_start:extraStart || null,
+      extra_end:extraEnd || null,
+      no_lunch:!breakStart,
+      notes:null
+    });
+
+    if(error){
+      if(error.code === "23505"){
+        throw new Error("Você já enviou um bate-ponto nesta data. Só é permitido um por dia.");
+      }
+      throw error;
+    }
+
+    $("punchMessage").textContent = "Bate-ponto enviado com sucesso!";
+    $("punchForm").reset();
+    $("workDate").value = today();
+    await loadMyPunches();
 
   }catch(error){
-    alert("Erro: " + error.message);
+    $("punchMessage").textContent = "Erro: " + error.message;
+  }finally{
+    button.disabled = false;
   }
+});
+
+/* HISTÓRICO DO PRÓPRIO FUNCIONÁRIO */
+async function loadMyPunches(){
+  if(!currentEmployee) return;
+
+  $("myPunchList").textContent = "Carregando...";
+
+  const {data,error} = await db.from("work_entries")
+    .select("work_date,start_time,end_time,break_start,break_end,extra_start,extra_end")
+    .eq("employee_id",currentEmployee.id)
+    .order("work_date",{ascending:false});
+
+  if(error){
+    $("myPunchList").textContent = "Erro: " + error.message;
+    return;
+  }
+
+  if(!data.length){
+    $("myPunchList").textContent = "Você ainda não possui bate-pontos.";
+    return;
+  }
+
+  $("myPunchList").innerHTML = data.map(p=>`
+    <div class="item">
+      <strong>${escapeHTML(p.work_date)}</strong>
+      <div class="small">Entrou: ${timeText(p.start_time)}</div>
+      <div class="small">Saída: ${timeText(p.end_time)}</div>
+      <div class="small">Parada: ${timeText(p.break_start)} até ${timeText(p.break_end)}</div>
+      <div class="small">Extra: ${timeText(p.extra_start)} até ${timeText(p.extra_end)}</div>
+    </div>
+  `).join("");
 }
 
-function escapeHTML(value){
-  return String(value).replace(/[&<>"']/g,char=>({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#39;"
-  })[char]);
+/* HISTÓRICO DE TODOS OS FUNCIONÁRIOS PARA O ADMIN */
+async function loadAdminPunches(){
+  $("adminPunchList").textContent = "Carregando...";
+
+  const [punchResult,employeeResult] = await Promise.all([
+    db.from("work_entries")
+      .select("employee_id,work_date,start_time,end_time,break_start,break_end,extra_start,extra_end")
+      .order("work_date",{ascending:false}),
+    db.from("employees")
+      .select("id,name")
+  ]);
+
+  if(punchResult.error){
+    $("adminPunchList").textContent = "Erro: " + punchResult.error.message;
+    return;
+  }
+
+  if(employeeResult.error){
+    $("adminPunchList").textContent = "Erro: " + employeeResult.error.message;
+    return;
+  }
+
+  const names = {};
+  employeeResult.data.forEach(e=>names[e.id] = e.name);
+
+  if(!punchResult.data.length){
+    $("adminPunchList").textContent = "Nenhum bate-ponto registrado ainda.";
+    return;
+  }
+
+  $("adminPunchList").innerHTML = punchResult.data.map(p=>`
+    <div class="item">
+      <strong>${escapeHTML(names[p.employee_id] || "Funcionário")}</strong>
+      <div class="small">Data: ${escapeHTML(p.work_date)}</div>
+      <div class="small">Entrou: ${timeText(p.start_time)} | Saída: ${timeText(p.end_time)}</div>
+      <div class="small">Parada: ${timeText(p.break_start)} até ${timeText(p.break_end)}</div>
+      <div class="small">Extra: ${timeText(p.extra_start)} até ${timeText(p.extra_end)}</div>
+    </div>
+  `).join("");
 }
 
+/* RESTAURAR SESSÃO */
 async function restoreSession(){
   const {data:{session}} = await db.auth.getSession();
   if(!session) return;
 
-  const {data:profile} = await db
-    .from("profiles")
-    .select("role")
-    .eq("user_id",session.user.id)
-    .single();
-
-  if(profile?.role === "admin"){
-    show("admin");
-    await loadEmployees();
-  }else if(profile){
-    show("employee");
+  try{
+    await openUserArea(session.user.id);
+  }catch(error){
+    $("loginMessage").textContent = "Erro ao abrir conta: " + error.message;
   }
 }
 
 restoreSession();
 </script>
-
 </body>
 </html>
