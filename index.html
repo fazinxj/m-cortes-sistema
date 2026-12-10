@@ -164,7 +164,7 @@ $("employeeForm").addEventListener("submit",async event=>{
     const {data:{session}} = await db.auth.getSession();
     if(!session) throw new Error("Faça login novamente.");
 
-    const response = await db.functions.invoke("criar-funcionario",{
+const response = await db.functions.invoke("smooth-responder",{
       body:{
         name:$("empName").value.trim(),
         username:$("empUsername").value.trim(),
