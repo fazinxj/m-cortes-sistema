@@ -1,107 +1,577 @@
-/* FECHAMENTO DA QUINZENA - SOMENTE ADMIN */
 
-const fechamentoCard = document.createElement("div");
-fechamentoCard.className = "card";
-fechamentoCard.innerHTML = `
-  <h3>Fechamento da quinzena</h3>
-  <p class="small">Cálculo individual dos pagamentos.</p>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M Cortes | Gestão</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;font-family:Arial;color:#172554}
+header{background:#155eef;color:white;padding:20px;display:flex;justify-content:space-between;align-items:center}
+header h2{margin:0}
+main{max-width:950px;margin:25px auto;padding:15px}
+.card{background:white;border-radius:14px;padding:22px;margin-bottom:18px;box-shadow:0 3px 15px #0000000c}
+h2,h3{margin-top:0}
+input,select{width:100%;padding:13px;margin:7px 0 14px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;background:white}
+label{font-weight:bold;font-size:14px}
+button{background:#155eef;color:white;border:0;padding:12px 16px;border-radius:8px;font-weight:bold;cursor:pointer;margin:4px 3px 4px 0}
+button:disabled{opacity:.5}
+.secondary{background:#64748b}
+.danger{background:#dc2626}
+.success{background:#15803d}
+.hidden{display:none!important}
+.item{padding:15px 4px;border-bottom:1px solid #e2e8f0}
+.small{font-size:13px;color:#64748b;margin:5px 0}
+.fields{display:grid;grid-template-columns:1fr;gap:5px}
+.section-title{margin-top:22px;padding-top:15px;border-top:1px solid #e2e8f0}
+.message{font-size:14px;margin-top:12px}
+.status{font-weight:bold}
+.result-value{font-size:19px;font-weight:bold;color:#155eef}
+@media(min-width:650px){.fields{grid-template-columns:1fr 1fr;gap:12px}}
+</style>
+</head>
+<body>
 
-  <label>Funcionário</label>
-  <select id="calcEmployee">
-    <option value="">Carregando funcionários...</option>
-  </select>
+<header>
+  <h2>M Cortes</h2>
+  <button id="logoutBtn" class="secondary hidden" onclick="logout()">Sair</button>
+</header>
 
-  <div class="fields">
-    <div>
-      <label>Início da quinzena</label>
-      <input type="date" id="calcStart">
+<main>
+
+<section id="login" class="card">
+  <h2>Bem-vindo!</h2>
+  <p class="small">Acesse sua conta M Cortes</p>
+  <label>Usuário</label>
+  <input id="loginUser" placeholder="Seu usuário">
+  <label>Senha</label>
+  <input id="loginPass" type="password" placeholder="Sua senha">
+  <button id="loginBtn" onclick="login()">Entrar</button>
+  <div id="loginMessage" class="message"></div>
+</section>
+
+<!-- ADMIN -->
+<section id="admin" class="hidden">
+
+  <div class="card">
+    <h2>Painel administrativo</h2>
+    <p class="small">Gerenciamento da equipe e pagamentos</p>
+  </div>
+
+  <div class="card">
+    <h3>Cadastrar funcionário</h3>
+    <form id="employeeForm">
+      <div class="fields">
+        <div>
+          <label>Nome completo</label>
+          <input id="empName" required placeholder="Nome do funcionário">
+        </div>
+        <div>
+          <label>Usuário</label>
+          <input id="empUsername" required minlength="3" placeholder="Ex: joao">
+        </div>
+        <div>
+          <label>Senha</label>
+          <input id="empPassword" type="password" required minlength="8" placeholder="Mínimo 8 caracteres">
+        </div>
+        <div>
+          <label>Tipo de pagamento</label>
+          <select id="payType" required>
+            <option value="daily">Diária</option>
+            <option value="hourly">Por hora</option>
+            <option value="fortnightly">Quinzenal</option>
+          </select>
+        </div>
+        <div>
+          <label>Valor em reais (R$)</label>
+          <input id="payAmount" type="number" min="0.01" step="0.01" required>
+        </div>
+      </div>
+      <button id="saveEmployee" type="submit">Cadastrar funcionário</button>
+      <div id="employeeMessage" class="message"></div>
+    </form>
+  </div>
+
+  <div class="card hidden" id="editCard">
+    <h3>Editar funcionário</h3>
+    <form id="editForm">
+      <input type="hidden" id="editId">
+      <label>Nome completo</label>
+      <input id="editName" required>
+      <label>Tipo de pagamento</label>
+      <select id="editPayType">
+        <option value="daily">Diária</option>
+        <option value="hourly">Por hora</option>
+        <option value="fortnightly">Quinzenal</option>
+      </select>
+      <label>Valor em reais (R$)</label>
+      <input id="editPayAmount" type="number" min="0.01" step="0.01" required>
+      <button id="updateEmployee" type="submit">Salvar alterações</button>
+      <button type="button" class="secondary" onclick="cancelEdit()">Cancelar</button>
+      <div id="editMessage" class="message"></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Funcionários cadastrados</h3>
+    <div id="employeeList">Carregando...</div>
+    <button class="secondary" onclick="loadEmployees()">Atualizar lista</button>
+  </div>
+
+  <!-- FECHAMENTO DA QUINZENA -->
+  <div class="card">
+    <h3>Fechamento da quinzena</h3>
+    <p class="small">Calcule o pagamento individual de cada funcionário.</p>
+
+    <label>Funcionário</label>
+    <select id="calcEmployee">
+      <option value="">Carregando funcionários...</option>
+    </select>
+
+    <div class="fields">
+      <div>
+        <label>Início da quinzena</label>
+        <input type="date" id="calcStart">
+      </div>
+      <div>
+        <label>Fim da quinzena</label>
+        <input type="date" id="calcEnd">
+      </div>
     </div>
-    <div>
-      <label>Fim da quinzena</label>
-      <input type="date" id="calcEnd">
+
+    <button id="calcButton" onclick="calcularPagamento()">Calcular pagamento</button>
+    <div id="calcMessage" class="message"></div>
+
+    <div id="calcResult" class="hidden">
+      <div class="item">
+        <p>Horas normais: <strong id="calcNormal"></strong></p>
+        <p>Horas extras: <strong id="calcExtra"></strong></p>
+        <p>Valor bruto: <strong id="calcGross"></strong></p>
+        <p>Descontos: <strong id="calcDiscount"></strong></p>
+        <hr>
+        <h3>Total a receber</h3>
+        <div class="result-value" id="calcNet"></div>
+      </div>
     </div>
   </div>
 
-  <button id="calcButton">Calcular pagamento</button>
-  <div id="calcMessage" class="message"></div>
-
-  <div id="calcResult" class="hidden">
-    <div class="item">
-      <div>Horas normais: <strong id="calcNormal"></strong></div>
-      <div>Horas extras: <strong id="calcExtra"></strong></div>
-      <div>Valor bruto: <strong id="calcGross"></strong></div>
-      <div>Descontos: <strong id="calcDiscount"></strong></div>
-      <hr>
-      <h2>Total a receber: <span id="calcNet"></span></h2>
-    </div>
+  <div class="card">
+    <h3>Bate-pontos da equipe</h3>
+    <p class="small">Registros enviados pelos funcionários.</p>
+    <div id="adminPunchList">Carregando...</div>
+    <button class="secondary" onclick="loadAdminPunches()">Atualizar bate-pontos</button>
   </div>
-`;
 
-$("admin").appendChild(fechamentoCard);
+</section>
 
-function calcMoney(value){
-  return Number(value).toLocaleString("pt-BR", {
+<!-- FUNCIONÁRIO -->
+<section id="employee" class="hidden">
+
+  <div class="card">
+    <h2>Meu bate-ponto</h2>
+    <p class="small">Registre seus horários de trabalho.</p>
+    <p><strong id="employeeWelcome"></strong></p>
+
+    <form id="punchForm">
+      <label>Data do trabalho</label>
+      <input id="workDate" type="date" required>
+
+      <div class="section-title">
+        <h3>Horário de trabalho</h3>
+      </div>
+
+      <div class="fields">
+        <div>
+          <label>Entrou</label>
+          <input id="startTime" type="time" required>
+        </div>
+        <div>
+          <label>Saída</label>
+          <input id="endTime" type="time" required>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <h3>Parada</h3>
+        <p class="small">Se não teve parada, deixe os campos vazios.</p>
+      </div>
+
+      <div class="fields">
+        <div>
+          <label>Início da parada</label>
+          <input id="breakStart" type="time">
+        </div>
+        <div>
+          <label>Fim da parada</label>
+          <input id="breakEnd" type="time">
+        </div>
+      </div>
+
+      <div class="section-title">
+        <h3>Hora extra</h3>
+        <p class="small">Se não teve extra, deixe os campos vazios.</p>
+      </div>
+
+      <div class="fields">
+        <div>
+          <label>Início da extra</label>
+          <input id="extraStart" type="time">
+        </div>
+        <div>
+          <label>Fim da extra</label>
+          <input id="extraEnd" type="time">
+        </div>
+      </div>
+
+      <button id="savePunch" type="submit">Enviar bate-ponto</button>
+      <div id="punchMessage" class="message"></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Meus registros</h3>
+    <p class="small">Aqui aparecem somente seus horários. Valores de pagamento não são exibidos.</p>
+    <div id="myPunchList">Carregando...</div>
+    <button class="secondary" onclick="loadMyPunches()">Atualizar registros</button>
+  </div>
+
+</section>
+
+</main>
+
+<script>
+const SUPABASE_URL = "https://dkfjbuhaekyfkplszcmj.supabase.co";
+const SUPABASE_KEY = "sb_publishable_c26ZNxaoDtIqeEVB7uc0PQ_2IU-zj_W";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = id => document.getElementById(id);
+let currentEmployee = null;
+
+function today(){
+  const d = new Date();
+  const offset = d.getTimezoneOffset();
+  return new Date(d.getTime() - offset * 60000).toISOString().slice(0,10);
+}
+
+function show(id){
+  ["login","admin","employee"].forEach(x => $(x).classList.add("hidden"));
+  $(id).classList.remove("hidden");
+  $("logoutBtn").classList.toggle("hidden",id === "login");
+}
+
+function timeText(value){
+  return value ? String(value).slice(0,5) : "—";
+}
+
+function payTypeName(type){
+  return {
+    daily:"Diária",
+    hourly:"Por hora",
+    fortnightly:"Quinzenal"
+  }[type] || type;
+}
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g,char=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
+}
+
+function money(value){
+  return Number(value || 0).toLocaleString("pt-BR",{
     style:"currency",
     currency:"BRL"
   });
 }
 
+async function login(){
+  const username = $("loginUser").value.trim();
+  const password = $("loginPass").value;
+
+  $("loginMessage").textContent = "Entrando...";
+  $("loginBtn").disabled = true;
+
+  try{
+    const email = username.toLowerCase() === "admin"
+      ? "admin@m-cortes.local"
+      : username.toLowerCase() + "@m-cortes.local";
+
+    const {data,error} = await db.auth.signInWithPassword({email,password});
+    if(error) throw error;
+
+    await openUserArea(data.user.id);
+
+  }catch(error){
+    $("loginMessage").textContent = "Erro: " + error.message;
+  }finally{
+    $("loginBtn").disabled = false;
+  }
+}
+
+async function openUserArea(userId){
+  const {data:profile,error} = await db
+    .from("profiles")
+    .select("role,username")
+    .eq("user_id",userId)
+    .single();
+
+  if(error) throw error;
+
+  if(profile.role === "admin"){
+    currentEmployee = null;
+    show("admin");
+    await Promise.all([
+      loadEmployees(),
+      loadAdminPunches(),
+      loadCalcEmployees()
+    ]);
+    return;
+  }
+
+  const {data:employee,error:employeeError} = await db
+    .from("employees")
+    .select("id,name,active")
+    .eq("auth_user_id",userId)
+    .maybeSingle();
+
+  if(employeeError) throw employeeError;
+  if(!employee || !employee.active){
+    throw new Error("Funcionário não encontrado ou inativo.");
+  }
+
+  currentEmployee = employee;
+  $("employeeWelcome").textContent = "Olá, " + employee.name + "!";
+  $("workDate").value = today();
+  show("employee");
+  await loadMyPunches();
+}
+
+async function logout(){
+  await db.auth.signOut();
+  currentEmployee = null;
+  cancelEdit();
+  show("login");
+  $("loginPass").value = "";
+}
+
+$("employeeForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+
+  const button = $("saveEmployee");
+  button.disabled = true;
+  $("employeeMessage").textContent = "Cadastrando...";
+
+  try{
+    const {data:{session}} = await db.auth.getSession();
+    if(!session) throw new Error("Faça login novamente.");
+
+    const response = await db.functions.invoke("smooth-responder",{
+      body:{
+        name:$("empName").value.trim(),
+        username:$("empUsername").value.trim(),
+        password:$("empPassword").value,
+        pay_type:$("payType").value,
+        pay_amount:Number($("payAmount").value)
+      }
+    });
+
+    if(response.error){
+      let detail = "";
+      try{
+        const ctx = response.error.context;
+        if(ctx && typeof ctx.clone === "function"){
+          detail = await ctx.clone().text();
+        }
+      }catch(e){}
+      throw new Error(detail || response.error.message);
+    }
+
+    if(response.data?.error) throw new Error(response.data.error);
+
+    $("employeeMessage").textContent = "Funcionário cadastrado com sucesso!";
+    $("employeeForm").reset();
+    await loadEmployees();
+    await loadCalcEmployees();
+
+  }catch(error){
+    $("employeeMessage").textContent = "Erro: " + error.message;
+  }finally{
+    button.disabled = false;
+  }
+});
+
+async function loadEmployees(){
+  $("employeeList").textContent = "Carregando...";
+
+  const {data,error} = await db.from("employees")
+    .select("id,name,username,pay_type,pay_amount,active")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    $("employeeList").textContent = "Erro: " + error.message;
+    return;
+  }
+
+  if(!data.length){
+    $("employeeList").textContent = "Nenhum funcionário cadastrado.";
+    return;
+  }
+
+  $("employeeList").innerHTML = data.map(emp=>`
+    <div class="item">
+      <strong>${escapeHTML(emp.name)}</strong>
+      <div class="small">Usuário: ${escapeHTML(emp.username)}</div>
+      <div class="small">Pagamento: ${payTypeName(emp.pay_type)} — ${money(emp.pay_amount)}</div>
+      <div class="small status">Status: ${emp.active ? "Ativo" : "Inativo"}</div>
+      <button onclick="editEmployee('${emp.id}')">Editar</button>
+      ${
+        emp.active
+        ? `<button class="danger" onclick="toggleEmployee('${emp.id}',false)">Excluir</button>`
+        : `<button class="success" onclick="toggleEmployee('${emp.id}',true)">Reativar</button>`
+      }
+    </div>
+  `).join("");
+}
+
+async function editEmployee(id){
+  $("editCard").classList.remove("hidden");
+  $("editMessage").textContent = "Carregando...";
+
+  const {data,error} = await db.from("employees")
+    .select("id,name,pay_type,pay_amount")
+    .eq("id",id).single();
+
+  if(error){
+    $("editMessage").textContent = "Erro: " + error.message;
+    return;
+  }
+
+  $("editId").value = data.id;
+  $("editName").value = data.name;
+  $("editPayType").value = data.pay_type;
+  $("editPayAmount").value = data.pay_amount;
+  $("editMessage").textContent = "";
+  $("editCard").scrollIntoView({behavior:"smooth"});
+}
+
+function cancelEdit(){
+  if(!$("editForm")) return;
+  $("editForm").reset();
+  $("editCard").classList.add("hidden");
+  $("editMessage").textContent = "";
+}
+
+$("editForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+
+  const button = $("updateEmployee");
+  button.disabled = true;
+  $("editMessage").textContent = "Salvando...";
+
+  try{
+    const {error} = await db.from("employees")
+      .update({
+        name:$("editName").value.trim(),
+        pay_type:$("editPayType").value,
+        pay_amount:Number($("editPayAmount").value)
+      })
+      .eq("id",$("editId").value);
+
+    if(error) throw error;
+
+    $("editMessage").textContent = "Alterações salvas!";
+    await loadEmployees();
+    await loadCalcEmployees();
+    setTimeout(cancelEdit,800);
+
+  }catch(error){
+    $("editMessage").textContent = "Erro: " + error.message;
+  }finally{
+    button.disabled = false;
+  }
+});
+
+async function toggleEmployee(id,active){
+  const message = active
+    ? "Deseja reativar este funcionário?"
+    : "Deseja desativar este funcionário? O histórico será preservado.";
+
+  if(!confirm(message)) return;
+
+  const {error} = await db.from("employees")
+    .update({active})
+    .eq("id",id);
+
+  if(error){
+    alert("Erro: " + error.message);
+    return;
+  }
+
+  await loadEmployees();
+  await loadCalcEmployees();
+  alert(active ? "Funcionário reativado!" : "Funcionário desativado!");
+}
+
+/* FUNCIONÁRIOS PARA O FECHAMENTO */
+async function loadCalcEmployees(){
+  const select = $("calcEmployee");
+  const previous = select.value;
+
+  select.innerHTML = '<option value="">Carregando funcionários...</option>';
+
+  const {data,error} = await db.from("employees")
+    .select("id,name")
+    .eq("active",true)
+    .order("name");
+
+  if(error){
+    select.innerHTML = '<option value="">Erro ao carregar</option>';
+    $("calcMessage").textContent = "Erro ao carregar funcionários: " + error.message;
+    return;
+  }
+
+  select.innerHTML = '<option value="">Selecione o funcionário</option>';
+
+  (data || []).forEach(emp=>{
+    const option = document.createElement("option");
+    option.value = emp.id;
+    option.textContent = emp.name;
+    select.appendChild(option);
+  });
+
+  if(previous && [...select.options].some(o=>o.value === previous)){
+    select.value = previous;
+  }
+}
+
+/* CALCULAR QUINZENA */
 async function calcularPagamento(){
   const button = $("calcButton");
   const message = $("calcMessage");
   const result = $("calcResult");
-  const select = $("calcEmployee");
 
   button.disabled = true;
-  message.textContent = "Carregando funcionários...";
   result.classList.add("hidden");
 
   try{
-    const {data:employees,error:employeeError} = await db
-      .from("employees")
-      .select("id,name")
-      .eq("active",true)
-      .order("name");
-
-    if(employeeError) throw employeeError;
-
-    const selected = select.value;
-
-    select.innerHTML = '<option value="">Selecione o funcionário</option>';
-
-    employees.forEach(emp=>{
-      const option = document.createElement("option");
-      option.value = emp.id;
-      option.textContent = emp.name;
-      select.appendChild(option);
-    });
-
-    if(selected) select.value = selected;
-
-    if(!select.value){
-      if(employees.length === 1){
-        select.value = employees[0].id;
-      }else{
-        message.textContent = "Selecione o funcionário para calcular.";
-        return;
-      }
-    }
-
+    const employeeId = $("calcEmployee").value;
     const start = $("calcStart").value;
     const end = $("calcEnd").value;
 
-    if(!start || !end){
-      throw new Error("Informe o início e o fim da quinzena.");
-    }
+    if(!employeeId) throw new Error("Selecione um funcionário.");
+    if(!start || !end) throw new Error("Informe o início e o fim da quinzena.");
+    if(start > end) throw new Error("A data inicial não pode ser posterior à final.");
 
-    if(start > end){
-      throw new Error("A data inicial não pode ser posterior à final.");
-    }
-
-    message.textContent = "Calculando...";
+    message.textContent = "Calculando pagamento...";
 
     const {data,error} = await db.rpc("calcular_quinzena",{
-      p_employee_id:select.value,
+      p_employee_id:employeeId,
       p_start_date:start,
       p_end_date:end
     });
@@ -109,14 +579,13 @@ async function calcularPagamento(){
     if(error) throw error;
 
     const pagamento = Array.isArray(data) ? data[0] : data;
-
     if(!pagamento) throw new Error("Nenhum resultado retornado.");
 
-    $("calcNormal").textContent = Number(pagamento.horas_normais).toFixed(2) + " h";
-    $("calcExtra").textContent = Number(pagamento.horas_extras).toFixed(2) + " h";
-    $("calcGross").textContent = calcMoney(pagamento.valor_bruto);
-    $("calcDiscount").textContent = calcMoney(pagamento.descontos);
-    $("calcNet").textContent = calcMoney(pagamento.valor_liquido);
+    $("calcNormal").textContent = Number(pagamento.horas_normais || 0).toFixed(2) + " h";
+    $("calcExtra").textContent = Number(pagamento.horas_extras || 0).toFixed(2) + " h";
+    $("calcGross").textContent = money(pagamento.valor_bruto);
+    $("calcDiscount").textContent = money(pagamento.descontos);
+    $("calcNet").textContent = money(pagamento.valor_liquido);
 
     result.classList.remove("hidden");
     message.textContent = "Cálculo concluído!";
@@ -128,4 +597,173 @@ async function calcularPagamento(){
   }
 }
 
-$("calcButton").addEventListener("click",calcularPagamento);
+/* ENVIO DO BATE-PONTO DO FUNCIONÁRIO */
+$("punchForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+
+  if(!currentEmployee){
+    $("punchMessage").textContent = "Faça login novamente.";
+    return;
+  }
+
+  const button = $("savePunch");
+  button.disabled = true;
+  $("punchMessage").textContent = "Enviando bate-ponto...";
+
+  try{
+    const date = $("workDate").value;
+    const start = $("startTime").value;
+    const end = $("endTime").value;
+    const breakStart = $("breakStart").value;
+    const breakEnd = $("breakEnd").value;
+    const extraStart = $("extraStart").value;
+    const extraEnd = $("extraEnd").value;
+
+    if(!date || !start || !end){
+      throw new Error("Preencha a data, entrada e saída.");
+    }
+
+    if(end <= start){
+      throw new Error("A saída precisa ser depois da entrada.");
+    }
+
+    if(Boolean(breakStart) !== Boolean(breakEnd)){
+      throw new Error("Preencha o início e o fim da parada.");
+    }
+
+    if(Boolean(extraStart) !== Boolean(extraEnd)){
+      throw new Error("Preencha o início e o fim da hora extra.");
+    }
+
+    if(breakStart && breakEnd <= breakStart){
+      throw new Error("O fim da parada precisa ser depois do início.");
+    }
+
+    if(extraStart && extraEnd <= extraStart){
+      throw new Error("O fim da extra precisa ser depois do início.");
+    }
+
+    const {data:{session}} = await db.auth.getSession();
+    if(!session) throw new Error("Sua sessão expirou. Entre novamente.");
+
+    const {error} = await db.from("work_entries").insert({
+      employee_id:currentEmployee.id,
+      work_date:date,
+      start_time:start,
+      end_time:end,
+      break_start:breakStart || null,
+      break_end:breakEnd || null,
+      extra_start:extraStart || null,
+      extra_end:extraEnd || null,
+      no_lunch:!breakStart,
+      notes:null
+    });
+
+    if(error){
+      if(error.code === "23505"){
+        throw new Error("Você já enviou um bate-ponto nesta data. Só é permitido um por dia.");
+      }
+      throw error;
+    }
+
+    $("punchMessage").textContent = "Bate-ponto enviado com sucesso!";
+    $("punchForm").reset();
+    $("workDate").value = today();
+    await loadMyPunches();
+
+  }catch(error){
+    $("punchMessage").textContent = "Erro: " + error.message;
+  }finally{
+    button.disabled = false;
+  }
+});
+
+/* HISTÓRICO DO PRÓPRIO FUNCIONÁRIO */
+async function loadMyPunches(){
+  if(!currentEmployee) return;
+
+  $("myPunchList").textContent = "Carregando...";
+
+  const {data,error} = await db.from("work_entries")
+    .select("work_date,start_time,end_time,break_start,break_end,extra_start,extra_end")
+    .eq("employee_id",currentEmployee.id)
+    .order("work_date",{ascending:false});
+
+  if(error){
+    $("myPunchList").textContent = "Erro: " + error.message;
+    return;
+  }
+
+  if(!data.length){
+    $("myPunchList").textContent = "Você ainda não possui bate-pontos.";
+    return;
+  }
+
+  $("myPunchList").innerHTML = data.map(p=>`
+    <div class="item">
+      <strong>${escapeHTML(p.work_date)}</strong>
+      <div class="small">Entrou: ${timeText(p.start_time)}</div>
+      <div class="small">Saída: ${timeText(p.end_time)}</div>
+      <div class="small">Parada: ${timeText(p.break_start)} até ${timeText(p.break_end)}</div>
+      <div class="small">Extra: ${timeText(p.extra_start)} até ${timeText(p.extra_end)}</div>
+    </div>
+  `).join("");
+}
+
+/* HISTÓRICO DE TODOS OS FUNCIONÁRIOS PARA O ADMIN */
+async function loadAdminPunches(){
+  $("adminPunchList").textContent = "Carregando...";
+
+  const [punchResult,employeeResult] = await Promise.all([
+    db.from("work_entries")
+      .select("employee_id,work_date,start_time,end_time,break_start,break_end,extra_start,extra_end")
+      .order("work_date",{ascending:false}),
+    db.from("employees")
+      .select("id,name")
+  ]);
+
+  if(punchResult.error){
+    $("adminPunchList").textContent = "Erro: " + punchResult.error.message;
+    return;
+  }
+
+  if(employeeResult.error){
+    $("adminPunchList").textContent = "Erro: " + employeeResult.error.message;
+    return;
+  }
+
+  const names = {};
+  employeeResult.data.forEach(e=>names[e.id] = e.name);
+
+  if(!punchResult.data.length){
+    $("adminPunchList").textContent = "Nenhum bate-ponto registrado ainda.";
+    return;
+  }
+
+  $("adminPunchList").innerHTML = punchResult.data.map(p=>`
+    <div class="item">
+      <strong>${escapeHTML(names[p.employee_id] || "Funcionário")}</strong>
+      <div class="small">Data: ${escapeHTML(p.work_date)}</div>
+      <div class="small">Entrou: ${timeText(p.start_time)} | Saída: ${timeText(p.end_time)}</div>
+      <div class="small">Parada: ${timeText(p.break_start)} até ${timeText(p.break_end)}</div>
+      <div class="small">Extra: ${timeText(p.extra_start)} até ${timeText(p.extra_end)}</div>
+    </div>
+  `).join("");
+}
+
+/* RESTAURAR SESSÃO */
+async function restoreSession(){
+  const {data:{session}} = await db.auth.getSession();
+  if(!session) return;
+
+  try{
+    await openUserArea(session.user.id);
+  }catch(error){
+    $("loginMessage").textContent = "Erro ao abrir conta: " + error.message;
+  }
+}
+
+restoreSession();
+</script>
+</body>
+</html>
