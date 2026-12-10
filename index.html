@@ -174,8 +174,16 @@ const response = await db.functions.invoke("smooth-responder",{
       }
     });
 
-    if(response.error){
-  throw new Error(response.error.message || "Erro ao cadastrar funcionário.");
+if(response.error){
+  let detalhe = "";
+  try {
+    const ctx = response.error.context;
+    if(ctx && typeof ctx.clone === "function"){
+      detalhe = await ctx.clone().text();
+    }
+  } catch(e) {}
+
+  throw new Error(detalhe || response.error.message);
 }
 
     if(response.data?.error) throw new Error(response.data.error);
