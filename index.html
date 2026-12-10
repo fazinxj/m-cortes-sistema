@@ -175,11 +175,8 @@ $("employeeForm").addEventListener("submit",async event=>{
     });
 
     if(response.error){
-      const details = response.error.context
-        ? await response.error.context.json().catch(()=>null)
-        : null;
-      throw new Error(details?.error || response.error.message);
-    }
+  throw new Error(response.error.message || "Erro ao cadastrar funcionário.");
+}
 
     if(response.data?.error) throw new Error(response.data.error);
 
